@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Заметка · Заметки</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Заметки">
+<meta property="og:title" content="Заметка из «Заметок»">
+<meta property="og:description" content="Список с галочками, напоминание и оформление — откройте заметку.">
+<meta property="og:image" content="https://dimalzd-byte.github.io/zametki/og-image.png">
+<meta property="og:url" content="https://dimalzd-byte.github.io/zametki/note.html">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root{
     --primary:#4A5C92; --primary-soft:#DBE1FF; --ink:#1B1B1F; --muted:#6F6F78;
@@ -125,7 +132,27 @@
     const binary = atob(s);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return JSON.parse(new TextDecoder().decode(bytes));
+    const text = new TextDecoder().decode(bytes);
+
+    // Старый формат — JSON, новый — компактные поля через 0x1E/0x1F
+    if (text.trimStart().startsWith('{')) return JSON.parse(text);
+
+    const parts = text.split('\u001e');
+    if (parts.length >= 5 && parts[0] === '2') {
+      const checklist = parts.slice(5).map(function (raw) {
+        const f = raw.split('\u001f');
+        if (f.length < 3) return null;
+        return { text: f[2], done: f[0] === '1', icon: f[1] === '-' ? null : f[1] };
+      }).filter(Boolean);
+      return {
+        text: parts[4],
+        color: parseInt(parts[2], 10) || 0,
+        icon: parts[3] === '-' ? null : parts[3],
+        reminder: parseInt(parts[1], 10) || 0,
+        checklist: checklist
+      };
+    }
+    return JSON.parse(text);
   }
 
   function formatDate(ms) {

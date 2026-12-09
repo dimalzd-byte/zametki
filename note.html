@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Заметка · Заметки</title>
+<style>
+  :root{
+    --primary:#4A5C92; --primary-soft:#DBE1FF; --ink:#1B1B1F; --muted:#6F6F78;
+    --bg:#FBF8FD; --card:#FFFFFF; --line:#ECE8E2; --accent:#E5534B;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    color:var(--ink); background:linear-gradient(180deg,var(--bg) 0%,#EFEBF5 100%);
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .wrap{width:100%; max-width:560px}
+  .brand{display:flex; align-items:center; gap:12px; margin-bottom:16px}
+  .logo{
+    width:44px; height:44px; border-radius:12px; background:var(--primary);
+    display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(74,92,146,.22);
+  }
+  .logo svg{width:24px; height:24px}
+  .brand h1{font-size:19px; margin:0}
+  .brand p{color:var(--muted); font-size:13px; margin:2px 0 0}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:20px; padding:22px;
+    box-shadow:0 10px 30px rgba(40,35,60,.08); margin-bottom:16px;
+  }
+  .note-text{font-size:18px; line-height:1.45; white-space:pre-wrap; margin:0 0 14px; word-break:break-word}
+  .progress{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px}
+  .bar{height:6px; border-radius:3px; background:#EFEDF6; overflow:hidden; margin-bottom:12px}
+  .bar > i{display:block; height:100%; background:var(--accent); width:0}
+  .items{list-style:none; padding:0; margin:0}
+  .items li{display:flex; gap:10px; align-items:flex-start; padding:6px 0; font-size:15px}
+  .check{
+    flex:0 0 18px; width:18px; height:18px; border-radius:50%; margin-top:2px;
+    border:2px solid #8A8A93; position:relative;
+  }
+  .check.done{background:var(--primary); border-color:var(--primary)}
+  .check.done::after{
+    content:""; position:absolute; left:4px; top:1px; width:5px; height:9px;
+    border:2px solid #fff; border-top:0; border-left:0; transform:rotate(45deg);
+  }
+  .done-text{text-decoration:line-through; color:var(--muted)}
+  .reminder{display:flex; gap:8px; align-items:center; color:var(--primary); font-size:14px; margin-top:12px}
+  .actions{display:flex; flex-direction:column; gap:10px}
+  .btn{
+    display:block; text-align:center; text-decoration:none; border:0; cursor:pointer;
+    padding:15px 18px; border-radius:14px; font-size:16px; font-weight:600; font-family:inherit;
+  }
+  .btn-primary{background:var(--primary); color:#fff}
+  .btn-ghost{background:var(--primary-soft); color:#25356b}
+  .hint{color:var(--muted); font-size:13px; text-align:center; margin-top:14px; line-height:1.4}
+  .error{color:#B3261E; font-size:15px; text-align:center; padding:10px 0}
+  .footer{color:var(--muted); font-size:12px; text-align:center; margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="3" width="14" height="18" rx="2" fill="#fff"/>
+        <rect x="8" y="7" width="8" height="1.8" rx="0.9" fill="#4A5C92"/>
+        <rect x="8" y="11" width="8" height="1.8" rx="0.9" fill="#4A5C92"/>
+        <rect x="8" y="15" width="5" height="1.8" rx="0.9" fill="#4A5C92"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Заметка</h1>
+      <p>из приложения «Заметки»</p>
+    </div>
+  </div>
+
+  <div class="card" id="card">
+    <div class="error" id="error" hidden>Ссылка неполная — попросите отправителя поделиться заметкой ещё раз.</div>
+    <div id="content" hidden>
+      <p class="note-text" id="text"></p>
+
+      <div id="checklistBlock" hidden>
+        <div class="progress">
+          <span id="progressLabel"></span>
+          <span id="progressPercent"></span>
+        </div>
+        <div class="bar"><i id="progressBar"></i></div>
+        <ul class="items" id="items"></ul>
+      </div>
+
+      <div class="reminder" id="reminder" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6Z" stroke="#4A5C92" stroke-width="1.8"/>
+          <path d="M10 19a2 2 0 0 0 4 0" stroke="#4A5C92" stroke-width="1.8"/>
+        </svg>
+        <span id="reminderText"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions" id="actions" hidden>
+    <button class="btn btn-primary" id="openApp">Открыть в приложении</button>
+    <button class="btn btn-ghost" id="copyText">Скопировать текст</button>
+    <a class="btn btn-ghost" href="index.html">Скачать приложение</a>
+  </div>
+
+  <p class="hint" id="hint" hidden></p>
+  <p class="footer">Заметки · данные не покидают устройство</p>
+</div>
+
+<script>
+(function () {
+  const hash = location.hash.startsWith('#') ? location.hash.slice(1) : '';
+  const hParams = new URLSearchParams(hash);
+  const qParams = new URLSearchParams(location.search);
+  const raw = hParams.get('d') || qParams.get('d');
+
+  const errorEl = document.getElementById('error');
+  const content = document.getElementById('content');
+  const actions = document.getElementById('actions');
+
+  function decodePayload(value) {
+    let s = value.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    const binary = atob(s);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function formatDate(ms) {
+    try {
+      return new Date(ms).toLocaleString('ru-RU', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    } catch (e) {
+      return new Date(ms).toLocaleString();
+    }
+  }
+
+  if (!raw) {
+    errorEl.hidden = false;
+    return;
+  }
+
+  let note;
+  try {
+    note = decodePayload(raw);
+  } catch (e) {
+    errorEl.hidden = false;
+    return;
+  }
+
+  content.hidden = false;
+  actions.hidden = false;
+
+  const textEl = document.getElementById('text');
+  if (note.text && note.text.trim()) {
+    textEl.textContent = note.text;
+  } else {
+    textEl.hidden = true;
+  }
+
+  const items = Array.isArray(note.checklist) ? note.checklist.filter(function (i) {
+    return i && typeof i.text === 'string' && i.text.trim().length > 0;
+  }) : [];
+
+  if (items.length) {
+    const done = items.filter(function (i) { return i.done; }).length;
+    document.getElementById('checklistBlock').hidden = false;
+    document.getElementById('progressLabel').textContent = 'Пункты · ' + done + ' из ' + items.length;
+    document.getElementById('progressPercent').textContent = Math.round(done / items.length * 100) + '%';
+    document.getElementById('progressBar').style.width = (done / items.length * 100) + '%';
+
+    const list = document.getElementById('items');
+    items.forEach(function (item) {
+      const li = document.createElement('li');
+      const check = document.createElement('span');
+      check.className = 'check' + (item.done ? ' done' : '');
+      const label = document.createElement('span');
+      label.textContent = item.text;
+      if (item.done) label.className = 'done-text';
+      li.appendChild(check);
+      li.appendChild(label);
+      list.appendChild(li);
+    });
+  }
+
+  if (note.reminder && note.reminder > 0) {
+    document.getElementById('reminder').hidden = false;
+    document.getElementById('reminderText').textContent = 'Напоминание: ' + formatDate(note.reminder);
+  }
+
+  const hint = document.getElementById('hint');
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+  if (isIOS) {
+    hint.hidden = false;
+    hint.textContent = 'Приложение пока доступно только на Android. Текст заметки можно скопировать ниже.';
+  }
+
+  document.getElementById('openApp').addEventListener('click', function () {
+    location.href = 'notesapp://import?d=' + raw;
+  });
+
+  document.getElementById('copyText').addEventListener('click', function () {
+    const lines = [];
+    if (note.text) lines.push(note.text);
+    items.forEach(function (i) { lines.push((i.done ? '[x] ' : '[ ] ') + i.text); });
+    const value = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(value).then(function () {
+        hint.hidden = false;
+        hint.textContent = 'Текст скопирован.';
+      });
+    } else {
+      hint.hidden = false;
+      hint.textContent = 'Копирование недоступно в этом браузере.';
+    }
+  });
+})();
+</script>
+</body>
+</html>
